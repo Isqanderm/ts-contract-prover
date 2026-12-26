@@ -53,6 +53,22 @@ export function shippingCents(order: number): number {
 It also proves that arithmetic stays within safe integers, and it refuses a `@requires` that no input can meet.
 If Z3 gives no answer, the result is "not proved", never "proved".
 
+## A second opinion from AnTT
+
+By default you trust Z3 when it says that no counterexample exists. With `--antt`, every such answer is
+also turned into a theorem in [AnTT](https://github.com/anthropics/rattle), the proof language behind Rattle.
+AnTT builds a proof and its kernel checks it:
+
+```sh
+export ANTT_HOME=/path/to/rattle/antt   # built with: cargo build --release -p antt
+npm run prove -- --antt examples/transfer.ts
+```
+
+Z3 still looks for counterexamples; AnTT only confirms that there are none. If AnTT finds no proof, the result
+is "not proved". You still trust the translation from TypeScript, and AnTT itself with its built-in natural numbers.
+The check that `@requires` can be met at all relies on Z3 alone. CI doesn't build AnTT, so its tests run only
+where `ANTT_HOME` is set.
+
 ## What it supports
 
 - integers, `boolean`, string literals (`"active" | "frozen"`)

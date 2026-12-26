@@ -2,6 +2,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import { type Model, type Obligation, Unsupported, loadFile, translate, unsafe } from "./translate.ts";
 import { type Json, decode, literalId, same } from "./values.ts";
+import { type Goal, check } from "./antt.ts";
 import { comment, solve } from "./z3.ts";
 
 export interface Report {
@@ -12,7 +13,7 @@ export interface Report {
   counterexample?: Record<string, Json>;
   result?: Json;
 }
-export interface Options { timeoutMs?: number; onSmt?: (title: string, smt: string) => void }
+export interface Options { timeoutMs?: number; anttHome?: string; onSmt?: (title: string, smt: string) => void }
 
 export function proveFile(path: string, options: Options = {}): Report[] {
   return loadFile(path).functions.map((fn) => {
@@ -37,13 +38,16 @@ export function declarations(m: Model): string {
   ].join("\n");
 }
 
-function prove(m: Model, { timeoutMs = 10_000, onSmt }: Options): Verdict {
+function prove(m: Model, { timeoutMs = 10_000, anttHome, onSmt }: Options): Verdict {
+  const refuted: Goal[] = [];
   const head = declarations(m);
   const names = [...m.leaves, ...m.resultLeaves].map((l) => l.smt);
   const ask = (title: string, ...assertions: string[]) => {
     const smt = [head, ...assertions.map((a) => `(assert ${a})`)].join("\n");
     onSmt?.(`${m.name}: ${title}`, smt);
-    return solve(smt, names, timeoutMs);
+    const answer = solve(smt, names, timeoutMs);
+    if (answer.kind === "unsat") refuted.push({ title, smt });
+    return answer;
   };
   const unknown = (what: string): Verdict => ({ status: "not-proved", message: `z3 gave no answer: ${what}` });
 
@@ -89,6 +93,11 @@ function prove(m: Model, { timeoutMs = 10_000, onSmt }: Options): Verdict {
   for (const c of m.ensures) {
     const v = refute(`@ensures at line ${c.line}`, `violated @ensures: ${c.text}`, `(not ${c.term})`, given, "ensures");
     if (v) return v;
+  }
+  if (anttHome) {
+    const second = check(refuted, anttHome);
+    if (second.kind === "refused") return { status: "not-proved", message: `z3 found no counterexample, but ${second.message}` };
+    return { status: "proved", message: `the contract holds for every allowed input; AnTT checked ${refuted.length} theorems` };
   }
   return { status: "proved", message: "the contract holds for every allowed input" };
 }

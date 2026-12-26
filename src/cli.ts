@@ -11,20 +11,25 @@ const TITLE: Record<Report["status"], string> = {
 function main(): number {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { "show-smt": { type: "boolean" }, timeout: { type: "string", default: "10000" } },
+    options: { "show-smt": { type: "boolean" }, antt: { type: "boolean" }, timeout: { type: "string", default: "10000" } },
   });
   const timeoutMs = Number(values.timeout);
   if (positionals.length === 0 || !Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) {
-    console.error("Usage: npm run prove -- [--show-smt] [--timeout MS] FILE.ts ...");
+    console.error("Usage: npm run prove -- [--show-smt] [--antt] [--timeout MS] FILE.ts ...");
+    return 2;
+  }
+  const anttHome = values.antt ? process.env["ANTT_HOME"] : undefined;
+  if (values.antt && !anttHome) {
+    console.error("--antt needs ANTT_HOME: the path to the built antt folder of github.com/anthropics/rattle");
     return 2;
   }
   const statuses = new Set<Report["status"]>();
   for (const path of positionals) {
     const onSmt = values["show-smt"] ? (title: string, smt: string) => console.log(`${comment(title)}\n${smt}\n(check-sat)\n`) : undefined;
-    for (const r of proveFile(path, { timeoutMs, onSmt })) {
+    for (const r of proveFile(path, { timeoutMs, anttHome, onSmt })) {
       statuses.add(r.status);
       console.log(`${MARK[r.status]} ${r.name} (${path}:${r.line}): ${TITLE[r.status]}`);
-      if (r.status !== "proved") console.log(`  ${r.message}`);
+      if (r.status !== "proved" || anttHome) console.log(`  ${r.message}`);
       if (r.counterexample) {
         const shown = Object.entries(r.counterexample);
         if (r.result !== undefined) shown.push(["result", r.result]);
