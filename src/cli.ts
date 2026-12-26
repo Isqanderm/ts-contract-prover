@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { type Report, proveFile, show } from "./prove.ts";
 import { loadFile } from "./translate.ts";
+import { comment } from "./z3.ts";
 
 const MARK: Record<Report["status"], string> = { proved: "✓", violated: "✗", "not-proved": "?", unsupported: "–" };
 const TITLE: Record<Report["status"], string> = {
@@ -19,7 +20,7 @@ function main(): number {
   }
   const statuses = new Set<Report["status"]>();
   for (const path of positionals) {
-    const onSmt = values["show-smt"] ? (title: string, smt: string) => console.log(`; ${title}\n${smt}\n(check-sat)\n`) : undefined;
+    const onSmt = values["show-smt"] ? (title: string, smt: string) => console.log(`${comment(title)}\n${smt}\n(check-sat)\n`) : undefined;
     for (const r of proveFile(path, { timeoutMs, onSmt })) {
       statuses.add(r.status);
       console.log(`${MARK[r.status]} ${r.name} (${path}:${r.line}): ${TITLE[r.status]}`);

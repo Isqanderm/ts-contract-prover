@@ -2,7 +2,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import { type Model, type Obligation, Unsupported, loadFile, translate, unsafe } from "./translate.ts";
 import { type Json, decode, literalId, same } from "./values.ts";
-import { solve } from "./z3.ts";
+import { comment, solve } from "./z3.ts";
 
 export interface Report {
   name: string;
@@ -29,10 +29,10 @@ type Verdict = Omit<Report, "name" | "line">;
 
 export function declarations(m: Model): string {
   return [
-    ...m.leaves.map((l) => `(declare-const ${l.smt} ${l.sort}) ; ${l.path}`),
+    ...m.leaves.map((l) => `(declare-const ${l.smt} ${l.sort}) ${comment(l.path)}`),
     // TS types are trusted: a string literal field has no other values.
     ...m.leaves.flatMap((l) => l.members
-      ? [`(assert (or false ${l.members.map((x) => `(= ${l.smt} ${literalId(x)})`).join(" ")})) ; ${l.members.join(" | ")}`] : []),
+      ? [`(assert (or false ${l.members.map((x) => `(= ${l.smt} ${literalId(x)})`).join(" ")})) ${comment(l.members.join(" | "))}`] : []),
     ...m.definitions,
   ].join("\n");
 }

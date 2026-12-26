@@ -3,6 +3,7 @@
 import ts from "typescript";
 import { readFileSync } from "node:fs";
 import { type Shape, type Value, coerce, fresh, literalId, mapScalars, merge, shapeOf } from "./values.ts";
+import { comment } from "./z3.ts";
 
 /** One variable of the formula: a number, a boolean, or the id of a string literal. */
 export interface Leaf { smt: string; path: string; sort: "Int" | "Bool"; members?: string[] }
@@ -397,7 +398,7 @@ export function translate({ name, node, file, line, checker }: ContractFunction)
 function define(value: Value, path: string, prefix: string, definitions: string[], leaves: Leaf[] = []): Value {
   return mapScalars(value, path, (term, at, sort, members) => {
     const smt = `${prefix}${definitions.length}`;
-    definitions.push(`(define-fun ${smt} () ${sort} ${term}) ; ${at}`);
+    definitions.push(`(define-fun ${smt} () ${sort} ${term}) ${comment(at)}`);
     leaves.push({ smt, path: at, sort, ...(members && { members }) });
     return smt;
   });

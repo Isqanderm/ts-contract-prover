@@ -6,6 +6,13 @@ export type Answer =
   | { kind: "sat"; values: Map<string, Scalar> }
   | { kind: "unknown" };
 
+/**
+ * A comment in a formula. The text comes from the checked file, so it must not be able to end the line:
+ * whatever follows a line break would run as a z3 command.
+ */
+export const comment = (text: string): string =>
+  `; ${text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, (c) => `\\u{${c.codePointAt(0)!.toString(16)}}`)}`;
+
 /** Runs z3. `names` are the constants to read back when the answer is sat. */
 export function solve(smt: string, names: string[], timeoutMs: number): Answer {
   const input = `${smt}\n(check-sat)\n${names.length ? `(get-value (${names.join(" ")}))\n` : ""}`;

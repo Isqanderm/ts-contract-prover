@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -138,4 +138,19 @@ test("a numeric field without Number.isInteger is refused", () => {
   const r = one(box("return x;", "true").replace("Number.isInteger(x.n) && ", ""));
   assert.equal(r.status, "unsupported");
   assert.match(r.message, /Number\.isInteger\(x\.n\)/);
+});
+
+test("text from the checked file cannot add commands for z3", () => {
+  const marker = join(dir, "injected");
+  for (const command of ["(assert false)", `(set-option :regular-output-channel \\"${marker}\\")`]) {
+    for (const eol of ["\\n", "\\r", "\\r\\n"]) {
+      // A false contract. An injected `(assert false)` would make it look proved.
+      const member = one(`/** @ensures result === "a" */\nfunction f(x: "a" | "b${eol}${command}"): "a" | "b${eol}${command}" { return x; }`);
+      assert.equal(member.status, "violated", member.message);
+      const field = one(`/** @ensures result === true */\nfunction f(x: { "a${eol}${command}": boolean; b: boolean }): boolean { return x.b; }`);
+      assert.equal(field.status, "unsupported", field.message);
+      assert.match(field.message, /^type .* is not supported/s);
+    }
+  }
+  assert.equal(existsSync(marker), false);
 });

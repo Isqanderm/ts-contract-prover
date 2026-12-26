@@ -41,7 +41,8 @@ export function shapeOf(type: ts.Type, checker: ts.TypeChecker, at: ts.Node, out
     }
     const fields = new Map<string, Shape>();
     for (const p of t.getProperties()) {
-      if (!(p.flags & ts.SymbolFlags.Property) || p.flags & ts.SymbolFlags.Optional || p.name === "__proto__") {
+      if (!(p.flags & ts.SymbolFlags.Property) || p.flags & ts.SymbolFlags.Optional || p.name === "__proto__"
+        || !/^[\p{ID_Start}$_][\p{ID_Continue}$]*$/u.test(p.name)) {
         throw new Error(`field ${p.name}`);
       }
       fields.set(p.name, shapeOf(checker.getTypeOfSymbolAtLocation(p, at), checker, at, [...outer, type]));
