@@ -1,0 +1,12 @@
+#[total]
+pub fn shipping_cents(order: u16) -> u16
+    ensures {
+        (order < 5000 × result ≡ 499) ⊎
+        (5000 ≤ order × result ≡ 0)
+    }
+{
+    if order >= 5000 { 0 } else { 499 }
+}
+fn main() -> u8 {
+    if shipping_cents(4999) == 499 { 0 } else { 1 }
+}

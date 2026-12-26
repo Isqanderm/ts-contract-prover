@@ -1,0 +1,22 @@
+{
+  "name": "ts-contract-prover",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "prove": "node src/cli.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "typescript": "^5.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8"
+  },
+  "description": "Prove contracts of small TypeScript functions with Z3",
+  "license": "MIT"
+}

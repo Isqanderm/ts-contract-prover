@@ -1,0 +1,61 @@
+// Deliberate bug: nothing checks whether the recipient's account is frozen. The twin is transfer-bug.ts.
+
+#[derive(Clone, Copy)]
+pub enum Status { Active, Frozen }
+
+#[derive(Clone, Copy)]
+pub struct Account {
+    pub id: u32,
+    pub balance: u32,
+    pub limit: u32,
+    pub status: Status,
+}
+
+#[derive(Clone, Copy)]
+pub enum Reason { SameAccount, NotActive, OverLimit, Insufficient }
+
+#[derive(Clone, Copy)]
+pub enum Outcome {
+    Done(Account, Account),
+    Rejected(Reason),
+}
+
+// Done: money is conserved, exactly amount is taken, other fields are unchanged,
+// and the transfer was allowed. Otherwise the stated reason for refusal is true.
+#[total]
+pub fn transfer(from: Account, to: Account, amount: u32) -> Outcome
+    requires {
+        from.balance ≤ 1000000000 × to.balance ≤ 1000000000 ×
+        1 ≤ amount × amount ≤ 1000000000
+    }
+    ensures {
+        elim result [
+          types.Done sent received ↦
+            (sent.balance + received.balance ≡ from.balance + to.balance) ×
+            (sent.balance + amount ≡ from.balance) ×
+            (sent.id ≡ from.id) × (received.id ≡ to.id) ×
+            (sent.limit ≡ from.limit) × (received.limit ≡ to.limit) ×
+            (sent.status ≡ from.status) × (received.status ≡ to.status) ×
+            (from.id ≢ to.id) × (amount ≤ from.limit) ×
+            (from.status ≡ types.Active) × (to.status ≡ types.Active)
+        | types.Rejected reason ↦
+            elim reason [
+              types.SameAccount ↦ from.id ≡ to.id
+            | types.NotActive ↦ (from.status ≡ types.Frozen) ⊎ (to.status ≡ types.Frozen)
+            | types.OverLimit ↦ from.limit < amount
+            | types.Insufficient ↦ from.balance < amount
+            ]
+        ]
+    }
+{
+    if from.id == to.id { return Outcome::Rejected(Reason::SameAccount); }
+    if let Status::Frozen = from.status { return Outcome::Rejected(Reason::NotActive); }
+    if amount > from.limit { return Outcome::Rejected(Reason::OverLimit); }
+    if amount > from.balance { return Outcome::Rejected(Reason::Insufficient); }
+    Outcome::Done(
+        Account { balance: from.balance - amount, ..from },
+        Account { balance: to.balance + amount, ..to },
+    )
+}
+
+fn main() -> u8 { 0 }
