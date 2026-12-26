@@ -3,7 +3,7 @@
 A small experiment: write a contract next to a TypeScript function, and either get a proof that it holds for
 **every** allowed input, or get an input that breaks it.
 
-![A forgotten check in a bank transfer, found by the prover](media/cover.png)
+<img src="media/demo.gif" width="480" alt="A test passes, but the prover finds a transfer to a frozen account. After the fix, the contract is proved.">
 
 ```console
 $ npm run prove -- examples/transfer-bug.ts
